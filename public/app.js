@@ -12,6 +12,9 @@
     nicknameColor: '#FFFFFF', mainColor: '#36A3FF', adminData: null
   };
   let toastTimer;
+let previewAnimation = null;
+let previewTimer = null;
+let previewRequest = 0;
   const toast = message => {
     const el = $('toast'); el.textContent = message; el.classList.add('show');
     clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
