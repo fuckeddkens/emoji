@@ -65,7 +65,51 @@ export default async (request) => {
     await ensureUser(user);
     const action = body.action;
 
-    if (action === 'bootstrap') {
+    if (action === 'bootstrap')
+if (action === 'preview') {
+  const templateId = Number(body.templateId);
+
+  if (!Number.isSafeInteger(templateId)) {
+    return json({ error: 'Выбери шаблон.' }, 400);
+  }
+
+  const { data: template, error } = await db
+    .from('templates')
+    .select('id,title,lottie_json')
+    .eq('id', templateId)
+    .eq('active', true)
+    .single();
+
+  if (error || !template) {
+    return json({ error: 'Шаблон не найден.' }, 404);
+  }
+
+  const nickname = String(body.nickname || 'ТВОЙ НИК').trim();
+  const nicknameColor = /^#[0-9a-f]{6}$/i.test(body.nicknameColor || '')
+    ? body.nicknameColor : '#FFFFFF';
+  const mainColor = /^#[0-9a-f]{6}$/i.test(body.mainColor || '')
+    ? body.mainColor : '#36A3FF';
+
+  let animationData = template.lottie_json;
+  let personalizationAvailable = true;
+
+  try {
+    animationData = replaceKnownSTWithNickname(
+      template.lottie_json,
+      nickname,
+      {
+        nicknameColor,
+        mainColor,
+        font: body.font === 'noto' ? 'noto' : 'lato'
+      }
+    );
+  } catch (error) {
+    personalizationAvailable = false;
+  }
+
+  return json({ animationData, personalizationAvailable });
+}
+ {
       const [account, templatesResult] = await Promise.all([
         getBalance(user.id), db.from('templates').select('id,title').eq('active', true).order('created_at')
       ]);
