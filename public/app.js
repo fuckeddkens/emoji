@@ -15,7 +15,7 @@
 let previewAnimation = null;
 let previewTimer = null;
 let previewRequest = 0;
-  let templatePreviewAnimations = [];
+let templatePreviewAnimations = [];
 let templatePreviewRequest = 0;
   const toast = message => {
     const el = $('toast'); el.textContent = message; el.classList.add('show');
@@ -51,19 +51,13 @@ let templatePreviewRequest = 0;
   });
 function updatePreview() {
   const nick = $('nickname').value.trim() || 'ТВОЙ НИК';
-  const glyph = $('preview-glyph');
   const host = $('preview-animation');
   const note = document.querySelector('.preview-caption small');
 
   $('preview-name').textContent = nick;
-  glyph.textContent = nick.slice(0, 10);
-  glyph.style.color = state.nicknameColor;
 
   document.querySelector('.preview-orbit')
     .style.setProperty('--preview-main', state.mainColor);
-
-  document.querySelector('.preview-orbit')
-    .style.setProperty('--preview-text', state.nicknameColor);
 
   clearTimeout(previewTimer);
   const requestId = ++previewRequest;
@@ -72,6 +66,54 @@ function updatePreview() {
     previewAnimation.destroy();
     previewAnimation = null;
   }
+
+  host.innerHTML = '';
+
+  if (!state.selectedTemplate) {
+    note.textContent = 'Сначала выбери шаблон';
+    return;
+  }
+
+  note.textContent = 'Загружаю анимацию…';
+
+  previewTimer = setTimeout(async () => {
+    try {
+      const result = await api('preview', {
+        templateId: state.selectedTemplate,
+        nickname: nick,
+        font: $('font').value,
+        nicknameColor: state.nicknameColor,
+        mainColor: state.mainColor
+      });
+
+      if (requestId !== previewRequest) return;
+
+      if (!window.lottie) {
+        throw new Error('Не удалось загрузить проигрыватель анимации.');
+      }
+
+      previewAnimation = window.lottie.loadAnimation({
+        container: host,
+        renderer: 'svg',
+        loop: true,
+        autoplay: true,
+        animationData: result.animationData,
+        rendererSettings: {
+          preserveAspectRatio: 'xMidYMid meet'
+        }
+      });
+
+      note.textContent = result.personalizationAvailable
+        ? 'Анимированный предпросмотр · изменения применены'
+        : 'Показана исходная анимация шаблона';
+
+    } catch (error) {
+      if (requestId !== previewRequest) return;
+      host.innerHTML = '';
+      note.textContent = 'Не удалось загрузить анимацию: ' + error.message;
+    }
+  }, 300);
+}
 
   host.innerHTML = '';
   glyph.classList.remove('hidden');
@@ -134,7 +176,55 @@ function updatePreview() {
     if (button.dataset.tab === 'admin') loadAdmin();
   }));
 
-  const animation = window.lottie.loadAnimation({
+  
+function renderTemplates(templates) {
+  templatePreviewAnimations.forEach(animation => animation.destroy());
+  templatePreviewAnimations = [];
+
+  $('templates').innerHTML = templates.map(t => `
+    <button class="template-card ${Number(t.id) === Number(state.selectedTemplate) ? 'selected' : ''}"
+      data-id="${Number(t.id)}">
+      <div class="template-preview" data-template-preview="${Number(t.id)}">
+        <span>✨</span>
+      </div>
+      <strong>${escapeHtml(t.title)}</strong>
+      <small>Анимированный шаблон</small>
+    </button>
+  `).join('') || '<p class="muted-note">Пока нет шаблонов.</p>';
+
+  $('templates').querySelectorAll('.template-card').forEach(card => {
+    card.addEventListener('click', () => {
+      state.selectedTemplate = Number(card.dataset.id);
+      renderTemplates(templates);
+      updatePreview();
+    });
+  });
+
+  const requestId = ++templatePreviewRequest;
+
+  templates.forEach(async t => {
+    const host = document.querySelector(
+      `[data-template-preview="${Number(t.id)}"]`
+    );
+
+    if (!host) return;
+
+    try {
+      const result = await api('preview', {
+        templateId: Number(t.id),
+        nickname: 'ТВОЙ НИК',
+        font: $('font').value,
+        nicknameColor: state.nicknameColor,
+        mainColor: state.mainColor
+      });
+
+      if (requestId !== templatePreviewRequest || !host.isConnected) return;
+
+      if (!window.lottie) return;
+
+      host.innerHTML = '';
+
+      const animation = window.lottie.loadAnimation({
         container: host,
         renderer: 'svg',
         loop: true,
@@ -148,13 +238,13 @@ function updatePreview() {
       templatePreviewAnimations.push(animation);
 
     } catch (error) {
-      if (requestId === templatePreviewRequest) {
-        host.textContent = 'Предпросмотр недоступен';
+      if (requestId === templatePreviewRequest && host.isConnected) {
+        host.textContent = '✨';
       }
     }
   });
 }
-  }
+
   function renderPackages(packs) {
     $('packages').innerHTML = Object.entries(packs).map(([key, p]) => `
       <div class="package ${key === 'p100' ? 'best' : ''}"><div class="package-info">
