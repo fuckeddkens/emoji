@@ -112,3 +112,8 @@ export async function clearStickerPack(userId) {
   }).eq("telegram_id", userId);
   if (error) throw error;
 }
+console.log("SUPABASE CHECK:", {
+  urlExists: Boolean(process.env.SUPABASE_URL),
+  keyExists: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
+  url: process.env.SUPABASE_URL?.split("/").slice(0, 3).join("/")
+});
