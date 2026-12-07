@@ -73,7 +73,26 @@ export default async (request) => {
       return json({ user: { id: user.id, first_name: user.first_name || '' }, ...account,
         templates: templatesResult.data || [], packs: PACKS, admin: isAdmin(user.id) });
     }
+let animationData = template.lottie_json;
+  let personalizationAvailable = true;
 
+  try {
+    animationData = replaceKnownSTWithNickname(template.lottie_json, nickname, {
+      nicknameColor,
+      mainColor,
+      font: body.font === 'noto' ? 'noto' : 'lato'
+    });
+  } catch (error) {
+    // Если шаблон не поддерживает замену надписи,
+    // всё равно показываем исходную анимацию.
+    personalizationAvailable = false;
+  }
+
+  return json({
+    animationData,
+    personalizationAvailable
+  });
+}
     if (action === 'invoice') {
       const pack = PACKS[body.packKey];
       if (!pack) return json({ error: 'Неизвестный пакет.' }, 400);
