@@ -15,6 +15,8 @@
 let previewAnimation = null;
 let previewTimer = null;
 let previewRequest = 0;
+  let templatePreviewAnimations = [];
+let templatePreviewRequest = 0;
   const toast = message => {
     const el = $('toast'); el.textContent = message; el.classList.add('show');
     clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
@@ -132,18 +134,26 @@ function updatePreview() {
     if (button.dataset.tab === 'admin') loadAdmin();
   }));
 
-  function renderTemplates(templates) {
-    $('templates').innerHTML = templates.length ? templates.map((t, i) => `
-      <button class="template-card ${Number(t.id) === Number(state.selectedTemplate) ? 'selected' : ''}" data-id="${Number(t.id)}">
-        <span class="check">${Number(t.id) === Number(state.selectedTemplate) ? '✓' : ''}</span>
-        <div class="template-preview">${['✨','💫','🌟','💎','🪄','⚡'][i % 6]}</div>
-        <strong>${escapeHtml(t.title)}</strong><small>Анимированный шаблон</small>
-      </button>`).join('') : '<div class="muted-note">Пока нет активных шаблонов. Добавь их через админ-панель.</div>';
-    $('templates').querySelectorAll('.template-card').forEach(card => card.addEventListener('click', () => {
-      state.selectedTemplate = Number(card.dataset.id);
-renderTemplates(templates);
-updatePreview();
-    }));
+  const animation = window.lottie.loadAnimation({
+        container: host,
+        renderer: 'svg',
+        loop: true,
+        autoplay: true,
+        animationData: result.animationData,
+        rendererSettings: {
+          preserveAspectRatio: 'xMidYMid meet'
+        }
+      });
+
+      templatePreviewAnimations.push(animation);
+
+    } catch (error) {
+      if (requestId === templatePreviewRequest) {
+        host.textContent = 'Предпросмотр недоступен';
+      }
+    }
+  });
+}
   }
   function renderPackages(packs) {
     $('packages').innerHTML = Object.entries(packs).map(([key, p]) => `
