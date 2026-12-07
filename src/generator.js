@@ -218,10 +218,35 @@ export function replaceKnownSTWithNickname(lottie, nickname, { nicknameColor = '
 }
 
 export function toTelegramTgs(lottie) {
-  if (lottie.w !== 512 || lottie.h !== 512) throw new Error('Для анимированного Telegram Emoji нужен холст 512×512.');
-  if (!(lottie.fr >= 30 && lottie.fr <= 60)) throw new Error('Частота кадров шаблона должна быть от 30 до 60 FPS.');
-  if (lottie.op - lottie.ip > lottie.fr * 3 + 0.01) throw new Error('Длительность анимации превышает 3 секунды.');
-  const tgs = gzipSync(Buffer.from(JSON.stringify(lottie)), { level: 9, mtime: 0 });
-  if (tgs.length > 64 * 1024) throw new Error(`Файл после сжатия весит ${(tgs.length / 1024).toFixed(1)} КБ — лимит Telegram для TGS составляет 64 КБ.`);
-  return tgs;
+  if (lottie.w !== 512 || lottie.h !== 512) {
+    throw new Error('TGS: размер должен быть 512×512');
+  }
+
+  if (!(lottie.fr >= 30 && lottie.fr <= 60)) {
+    throw new Error('TGS: FPS должен быть от 30 до 60');
+  }
+
+  if (lottie.op - lottie.ip > lottie.fr * 3 + 0.01) {
+    throw new Error('TGS: длительность больше 3 секунд');
+  }
+
+  const buffer = gzipSync(
+    Buffer.from(JSON.stringify(lottie)),
+    { level: 9, mtime: 0 }
+  );
+
+  console.log('TGS DEBUG:', {
+    width: lottie.w,
+    height: lottie.h,
+    fps: lottie.fr,
+    frames: lottie.op - lottie.ip,
+    compressedSize: buffer.length,
+    gzipHeader: buffer.subarray(0, 2).toString('hex')
+  });
+
+  if (buffer.length > 64 * 1024) {
+    throw new Error('TGS: размер превышает 64 КБ');
+  }
+
+  return buffer;
 }
