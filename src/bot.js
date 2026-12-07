@@ -11,6 +11,7 @@ import { replaceKnownSTWithNickname, toTelegramTgs } from "./generator.js";
 import { createCustomEmojiSet, addCustomEmojiToSet } from "./telegram-sticker-set.js";
 
 const bot = new Telegraf(process.env.BOT_TOKEN);
+const pendingTgs = new Map();
 const mainMenu = () => {
   const rows = [];
   const appUrl = process.env.MINI_APP_URL || process.env.PUBLIC_BASE_URL;
@@ -268,49 +269,41 @@ async function adminBalance(ctx, operation) {
 }
 
 
+
 bot.on("document", ctx => safe(ctx, async () => {
-  if (!isAdmin(ctx.from.id)) return;
-
-  const caption = ctx.message.caption || "";
-  const match = caption.match(/^\/addemoji\s+(.+)/);
-
-  if (!match) {
-    return ctx.reply(
-      "Отправь TGS-файл с подписью /addemoji Название."
-    );
+  if (!isAdmin(ctx.from.id)) {
+    return ctx.reply("Нет доступа.");
   }
 
   const doc = ctx.message.document;
   const fileName = (doc.file_name || "").toLowerCase();
 
   if (!fileName.endsWith(".tgs") || doc.file_size > 64 * 1024) {
-    return ctx.reply(
-      "Нужен TGS-файл размером не более 64 КБ."
-    );
+    return ctx.reply("Нужен TGS-файл размером не более 64 КБ.");
   }
 
   const link = await ctx.telegram.getFileLink(doc.file_id);
   const response = await fetch(link.href);
 
   if (!response.ok) {
-    throw new Error(`Не удалось скачать файл: HTTP ${response.status}`);
+    throw new Error("Не удалось скачать TGS-файл.");
   }
 
   const compressed = Buffer.from(await response.arrayBuffer());
 
-  if (compressed.length < 2 ||
-      compressed.subarray(0, 2).toString("hex") !== "1f8b") {
-    return ctx.reply("Файл не является корректным GZIP/TGS.");
+  if (
+    compressed.length < 2 ||
+    compressed.subarray(0, 2).toString("hex") !== "1f8b"
+  ) {
+    return ctx.reply("Файл не является корректным TGS.");
   }
 
   let lottie;
 
   try {
-    const decompressed = gunzipSync(compressed);
-
-    if (decompressed.length > 2_000_000) {
-      return ctx.reply("Распакованный шаблон слишком большой.");
-    }
+    const decompressed = gunzipSync(compressed, {
+      maxOutputLength: 2_000_000
+    });
 
     lottie = JSON.parse(decompressed.toString("utf8"));
   } catch {
@@ -328,12 +321,30 @@ bot.on("document", ctx => safe(ctx, async () => {
     lottie.op - lottie.ip > lottie.fr * 3 ||
     !Array.isArray(lottie.layers)
   ) {
-    return ctx.reply(
-      "TGS не подходит: нужны 512×512, 30–60 FPS и длительность до 3 секунд."
-    );
+    return ctx.reply("TGS не подходит по параметрам Telegram.");
   }
 
-  const title = match[1].trim().slice(0, 60);
+  pendingTgs.set(ctx.from.id, lottie);
+
+  await ctx.reply(
+    "Файл получен! Теперь отправь название шаблона отдельным сообщением."
+  );
+}));
+
+bot.on("text", ctx => safe(ctx, async () => {
+  if (!isAdmin(ctx.from.id)) return;
+
+  const title = ctx.message.text.trim();
+
+  if (title.startsWith("/")) return;
+
+  const lottie = pendingTgs.get(ctx.from.id);
+
+  if (!lottie) return;
+
+  if (!title || title.length > 60) {
+    return ctx.reply("Название должно содержать от 1 до 60 символов.");
+  }
 
   const { error } = await db.from("templates").insert({
     title,
@@ -343,6 +354,8 @@ bot.on("document", ctx => safe(ctx, async () => {
   });
 
   if (error) throw error;
+
+  pendingTgs.delete(ctx.from.id);
 
   await ctx.reply(
     `Шаблон «${title}» успешно добавлен!`,
