@@ -61,15 +61,15 @@ bot.action(/^buy:(p5|p10|p25|p50|p100)$/, ctx => safe(ctx, async () => {
   const pack = PACKS[key];
   const payload = `${ctx.from.id}:${key}:${crypto.randomUUID()}`;
   await ctx.answerCbQuery();
-  await ctx.telegram.sendInvoice(
-    ctx.from.id,
-    pack.title,
-    `Пополнение баланса на ${pack.generations} генераций`,
-    payload,
-    "",
-    "XTR",
-    [{ label: pack.title, amount: pack.stars }]
-  );
+  await ctx.telegram.sendInvoice(ctx.from.id, {
+  title: pack.title,
+  description: `Пополнение баланса на ${pack.generations} генераций`,
+  payload,
+  provider_token: "",
+  currency: "XTR",
+  prices: [
+    { label: pack.title, amount: pack.stars }
+  ]
 }));
 
 bot.on("pre_checkout_query", ctx => safe(ctx, async () => {
