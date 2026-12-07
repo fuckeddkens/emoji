@@ -1,4 +1,5 @@
 import { Telegraf, Markup } from "telegraf";
+import { gunzipSync } from 'node:zlib';
 import crypto from "node:crypto";
 import { PACKS, isAdmin } from "./config.js";
 import {
@@ -266,28 +267,87 @@ async function adminBalance(ctx, operation) {
   await ctx.reply(`Операция выполнена. Текущий баланс: ${result.balance} генераций.`);
 }
 
+
 bot.on("document", ctx => safe(ctx, async () => {
   if (!isAdmin(ctx.from.id)) return;
+
   const caption = ctx.message.caption || "";
   const match = caption.match(/^\/addemoji\s+(.+)/);
-  if (!match) return;
-  const doc = ctx.message.document;
-  if (!doc.file_name?.toLowerCase().endsWith(".json") || doc.file_size > 2_000_000) {
-    return ctx.reply("Пришли Lottie JSON-файл размером до 2 МБ с подписью /addemoji Название.");
+
+  if (!match) {
+    return ctx.reply(
+      "Отправь TGS-файл с подписью /addemoji Название."
+    );
   }
+
+  const doc = ctx.message.document;
+  const fileName = (doc.file_name || "").toLowerCase();
+
+  if (!fileName.endsWith(".tgs") || doc.file_size > 64 * 1024) {
+    return ctx.reply(
+      "Нужен TGS-файл размером не более 64 КБ."
+    );
+  }
+
   const link = await ctx.telegram.getFileLink(doc.file_id);
   const response = await fetch(link.href);
-  if (!response.ok) throw new Error("Cannot download Telegram document");
-  const json = await response.json();
-  if (!json || !Array.isArray(json.layers) || !json.v || !json.fr) {
-    return ctx.reply("Файл не похож на корректную Lottie-анимацию.");
+
+  if (!response.ok) {
+    throw new Error(`Не удалось скачать файл: HTTP ${response.status}`);
   }
+
+  const compressed = Buffer.from(await response.arrayBuffer());
+
+  if (compressed.length < 2 ||
+      compressed.subarray(0, 2).toString("hex") !== "1f8b") {
+    return ctx.reply("Файл не является корректным GZIP/TGS.");
+  }
+
+  let lottie;
+
+  try {
+    const decompressed = gunzipSync(compressed);
+
+    if (decompressed.length > 2_000_000) {
+      return ctx.reply("Распакованный шаблон слишком большой.");
+    }
+
+    lottie = JSON.parse(decompressed.toString("utf8"));
+  } catch {
+    return ctx.reply("Не удалось распаковать TGS-файл.");
+  }
+
+  if (
+    !lottie ||
+    lottie.w !== 512 ||
+    lottie.h !== 512 ||
+    !(lottie.fr >= 30 && lottie.fr <= 60) ||
+    !Number.isFinite(lottie.ip) ||
+    !Number.isFinite(lottie.op) ||
+    lottie.op <= lottie.ip ||
+    lottie.op - lottie.ip > lottie.fr * 3 ||
+    !Array.isArray(lottie.layers)
+  ) {
+    return ctx.reply(
+      "TGS не подходит: нужны 512×512, 30–60 FPS и длительность до 3 секунд."
+    );
+  }
+
   const title = match[1].trim().slice(0, 60);
+
   const { error } = await db.from("templates").insert({
-    title, lottie_json: json, active: true, created_by: ctx.from.id
+    title,
+    lottie_json: lottie,
+    active: true,
+    created_by: ctx.from.id
   });
+
   if (error) throw error;
-  await ctx.reply(`Шаблон «${title}» добавлен.`, mainMenu());
+
+  await ctx.reply(
+    `Шаблон «${title}» успешно добавлен!`,
+    mainMenu()
+  );
 }));
 
 export default bot;
