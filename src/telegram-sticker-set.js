@@ -8,6 +8,12 @@ async function callTelegram(method, fields, fileBuffer) {
   }
   const response = await fetch(`${apiBase()}/${method}`, { method: 'POST', body: form });
   const payload = await response.json().catch(() => null);
+  console.log('TELEGRAM DEBUG:', {
+  method,
+  fileSize: fileBuffer?.length,
+  fileHeader: fileBuffer?.subarray(0, 2).toString('hex'),
+  response: payload
+});
   if (!response.ok || !payload?.ok) {
     const error = new Error(payload?.description || `Telegram API ${method} failed (${response.status})`);
     error.telegramCode = payload?.error_code || response.status;
