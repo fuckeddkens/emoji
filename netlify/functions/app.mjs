@@ -65,7 +65,30 @@ export default async (request) => {
     await ensureUser(user);
     const action = body.action;
 
-    if (action === 'bootstrap')
+    
+if (action === 'bootstrap') {
+  const [account, templatesResult] = await Promise.all([
+    getBalance(user.id),
+    db.from('templates')
+      .select('id,title')
+      .eq('active', true)
+      .order('created_at')
+  ]);
+
+  if (templatesResult.error) throw templatesResult.error;
+
+  return json({
+    user: {
+      id: user.id,
+      first_name: user.first_name || ''
+    },
+    ...account,
+    templates: templatesResult.data || [],
+    packs: PACKS,
+    admin: isAdmin(user.id)
+  });
+}
+
 if (action === 'preview') {
   const templateId = Number(body.templateId);
 
@@ -84,11 +107,15 @@ if (action === 'preview') {
     return json({ error: 'Шаблон не найден.' }, 404);
   }
 
-  const nickname = String(body.nickname || 'ТВОЙ НИК').trim();
+  const nickname = String(body.nickname || 'ТВОЙ НИК').trim().slice(0, 20);
+
   const nicknameColor = /^#[0-9a-f]{6}$/i.test(body.nicknameColor || '')
-    ? body.nicknameColor : '#FFFFFF';
+    ? body.nicknameColor
+    : '#FFFFFF';
+
   const mainColor = /^#[0-9a-f]{6}$/i.test(body.mainColor || '')
-    ? body.mainColor : '#36A3FF';
+    ? body.mainColor
+    : '#36A3FF';
 
   let animationData = template.lottie_json;
   let personalizationAvailable = true;
@@ -104,31 +131,7 @@ if (action === 'preview') {
       }
     );
   } catch (error) {
-    personalizationAvailable = false;
-  }
-
-  return json({ animationData, personalizationAvailable });
-}
- {
-      const [account, templatesResult] = await Promise.all([
-        getBalance(user.id), db.from('templates').select('id,title').eq('active', true).order('created_at')
-      ]);
-      if (templatesResult.error) throw templatesResult.error;
-      return json({ user: { id: user.id, first_name: user.first_name || '' }, ...account,
-        templates: templatesResult.data || [], packs: PACKS, admin: isAdmin(user.id) });
-    }
-let animationData = template.lottie_json;
-  let personalizationAvailable = true;
-
-  try {
-    animationData = replaceKnownSTWithNickname(template.lottie_json, nickname, {
-      nicknameColor,
-      mainColor,
-      font: body.font === 'noto' ? 'noto' : 'lato'
-    });
-  } catch (error) {
-    // Если шаблон не поддерживает замену надписи,
-    // всё равно показываем исходную анимацию.
+    console.error('Preview personalization:', error);
     personalizationAvailable = false;
   }
 
@@ -137,7 +140,7 @@ let animationData = template.lottie_json;
     personalizationAvailable
   });
 }
-    if (action === 'invoice') {
+
       const pack = PACKS[body.packKey];
       if (!pack) return json({ error: 'Неизвестный пакет.' }, 400);
       const payload = `${user.id}:${body.packKey}:${crypto.randomUUID()}`;
