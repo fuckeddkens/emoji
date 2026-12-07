@@ -2,3 +2,30 @@
 
 /* Mini App preview and admin controls */
 .live-preview{display:flex;align-items:center;gap:18px;margin:14px 0 22px;padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(120deg,rgba(111,83,255,.13),rgba(46,169,255,.08));overflow:hidden}.preview-orbit{width:88px;height:88px;flex:0 0 88px;border-radius:26px;display:grid;place-items:center;position:relative;background:radial-gradient(circle at 50% 45%,rgba(54,163,255,.25),rgba(22,25,38,.85) 70%);border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 0 25px rgba(116,102,255,.16)}.preview-orbit:before,.preview-orbit:after{content:"";position:absolute;inset:7px;border:1px solid rgba(255,255,255,.13);border-radius:50%;animation:preview-spin 9s linear infinite}.preview-orbit:after{inset:15px;border-style:dashed;animation-direction:reverse;animation-duration:14s}.preview-glow{position:absolute;width:52px;height:52px;border-radius:50%;background:var(--preview-main,#36A3FF);filter:blur(22px);opacity:.55}.preview-orbit span{z-index:1;max-width:76px;overflow:hidden;text-overflow:clip;white-space:nowrap;font-size:15px;font-weight:900;letter-spacing:-.7px;color:var(--preview-text,#fff);text-shadow:0 2px 9px #0009}.preview-caption{display:flex;flex-direction:column;gap:4px;min-width:0}.preview-caption b{font-size:15px;overflow-wrap:anywhere}.preview-caption small{font-size:10px;line-height:1.45;color:var(--muted)}@keyframes preview-spin{to{transform:rotate(360deg)}}.balance-editor{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.balance-editor input,.balance-editor select{min-width:0}.balance-editor .secondary-btn{grid-column:1/-1}.admin-row small{display:block}.admin-row .toggle-btn{flex:0 0 auto}.admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* Real Lottie animation preview */
+.preview-orbit {
+  overflow: hidden;
+}
+
+.preview-animation {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.preview-animation svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.preview-orbit #preview-glyph {
+  z-index: 3;
+}
+
+.preview-orbit #preview-glyph.hidden {
+  display: none;
+}
