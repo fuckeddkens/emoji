@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#11131b"><title>Emoji Studio</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar"><div class="brand-mark">✦</div><div><div class="brand">EMOJI STUDIO</div><div class="subbrand">ТВОЯ АНИМАЦИЯ · ТВОЙ СТИЛЬ</div></div><div class="balance-pill"><span>✧</span><b id="balance">—</b></div></header>
+    <main>
+      <section class="hero"><div class="eyebrow">PERSONAL CUSTOM EMOJI</div><h1>Создай эмодзи,<br><span>который твой.</span></h1><p>Выбери анимацию, добавь имя и собери собственный Telegram-пак.</p><div class="hero-orbit"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><div class="hero-emoji">✨</div><span class="spark spark-a">✦</span><span class="spark spark-b">✧</span></div></section>
+      <nav class="tabs"><button class="tab active" data-tab="create">Создать</button><button class="tab" data-tab="pack">Мой пак</button><button class="tab" data-tab="shop">Баланс</button><button class="tab admin-only hidden" data-tab="admin">Админ</button></nav>
+      <section id="create" class="panel active">
+        <div class="section-heading"><div><div class="eyebrow">01 / TEMPLATE</div><h2>Выбери основу</h2></div><span class="step">01</span></div>
+        <div id="templates" class="template-grid"><div class="skeleton"></div><div class="skeleton"></div></div>
+        <div class="section-heading compact"><div><div class="eyebrow">02 / PERSONALIZE</div><h2>Добавь свой стиль</h2></div><span class="step">02</span></div>
+        <label class="field-label" for="nickname">ТВОЯ НАДПИСЬ</label><input id="nickname" maxlength="20" placeholder="Например, ALEX" autocomplete="off">
+        <div class="live-preview" aria-live="polite"><div class="preview-orbit"><div class="preview-glow"></div><span id="preview-glyph">ST</span></div><div class="preview-caption"><span class="eyebrow">LIVE PREVIEW</span><b id="preview-name">ТВОЙ НИК</b><small>Предпросмотр надписи · финальная анимация зависит от шаблона</small></div></div>
+        <div class="field-row"><div class="field-col"><label class="field-label" for="font">ШРИФТ</label><select id="font"><option value="lato">Lato</option><option value="noto">Noto Sans</option></select></div><div class="field-col"><label class="field-label">ЦВЕТ НАДПИСИ</label><div class="swatches" id="nickname-colors"><button class="swatch selected" data-color="#FFFFFF" style="--swatch:#fff"></button><button class="swatch" data-color="#FFE45C" style="--swatch:#FFE45C"></button><button class="swatch" data-color="#7BE7FF" style="--swatch:#7BE7FF"></button><button class="swatch" data-color="#FF75B8" style="--swatch:#FF75B8"></button><button class="swatch" data-color="#75E6A4" style="--swatch:#75E6A4"></button></div></div></div>
+        <label class="field-label">ОСНОВНОЙ ЦВЕТ</label><div class="swatches large" id="main-colors"><button class="swatch selected" data-color="#36A3FF" style="--swatch:#36A3FF"></button><button class="swatch" data-color="#FF5C9A" style="--swatch:#FF5C9A"></button><button class="swatch" data-color="#42C77A" style="--swatch:#42C77A"></button><button class="swatch" data-color="#FFC247" style="--swatch:#FFC247"></button><button class="swatch" data-color="#9A6BFF" style="--swatch:#9A6BFF"></button><button class="swatch" data-color="#FFFFFF" style="--swatch:#FFFFFF"></button></div>
+        <div class="cost-note"><span>✧</span> Одна готовая генерация — <b>1 генерация</b></div>
+        <button id="generate" class="primary-btn">Создать эмодзи <span>↗</span></button><div id="create-status" class="status"></div>
+      </section>
+      <section id="pack" class="panel"><div class="section-heading"><div><div class="eyebrow">YOUR COLLECTION</div><h2>Твой Emoji Pack</h2></div><span class="step">✦</span></div><div class="pack-card"><div class="pack-art">✨</div><div class="pack-info"><div class="eyebrow">PERSONAL PACK</div><h3 id="pack-title">Пока пусто</h3><p id="pack-count">Создай первое эмодзи, чтобы начать коллекцию.</p></div></div><a id="open-pack" class="primary-btn link-btn hidden" target="_blank">Открыть пак в Telegram ↗</a><p class="muted-note">Новые эмодзи автоматически добавляются в твой набор. В одном наборе может быть до 200 эмодзи.</p></section>
+      <section id="shop" class="panel"><div class="section-heading"><div><div class="eyebrow">TOP UP YOUR BALANCE</div><h2>Генерации</h2></div><span class="step">✧</span></div><div class="balance-card"><div><span class="eyebrow">ТВОЙ БАЛАНС</span><div class="big-balance"><span>✧</span><b id="balance-large">—</b></div></div><div class="coin">✦</div></div><div id="packages" class="package-list"></div><p class="muted-note">Оплата проходит через Telegram Stars. Генерации начисляются после подтверждения платежа Telegram.</p></section>
+      <section id="admin" class="panel"><div class="section-heading"><div><div class="eyebrow">CONTROL ROOM</div><h2>Админ-панель</h2></div><span class="step">⌘</span></div><div class="admin-actions"><button id="refresh-admin" class="secondary-btn">Обновить статистику</button></div><div id="admin-stats" class="admin-stats"></div><h3 class="admin-title">Шаблоны</h3><div id="admin-templates"></div><h3 class="admin-title">Добавить шаблон</h3><input id="template-file" type="file" accept=".json,application/json"><input id="template-title" placeholder="Название шаблона"><textarea id="template-json" rows="5" placeholder="Или вставь содержимое Lottie JSON"></textarea><button id="add-template" class="primary-btn">Добавить шаблон</button><div id="admin-status" class="status"></div><h3 class="admin-title">Пользователи и баланс</h3><input id="user-search" placeholder="Поиск по Telegram ID или username"><div id="admin-users"></div><div class="balance-editor"><input id="balance-user-id" inputmode="numeric" placeholder="Telegram ID"><input id="balance-amount" inputmode="numeric" type="number" min="0" placeholder="Количество"><select id="balance-operation"><option value="add">Начислить</option><option value="remove">Списать</option><option value="set">Установить</option></select><button id="change-balance" class="secondary-btn">Применить</button></div><div id="balance-status" class="status"></div><h3 class="admin-title">Последние операции</h3><div id="admin-ledger"></div><h3 class="admin-title">Последние платежи</h3><div id="admin-payments"></div></section>
+    </main>
+    <footer>MADE FOR TELEGRAM <span>✦</span></footer>
+  </div>
+  <div id="toast" class="toast"></div>
+  <script src="/app.js"></script>
+</body></html>
