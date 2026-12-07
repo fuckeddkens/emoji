@@ -47,15 +47,84 @@ let previewRequest = 0;
   $('main-colors').addEventListener('click', e => {
     const b = e.target.closest('.swatch'); if (b) selectColor('main-colors', 'mainColor', b);
   });
-  function updatePreview() {
-    const nick = $('nickname').value.trim() || 'ТВОЙ НИК';
-    $('preview-name').textContent = nick;
-    $('preview-glyph').textContent = nick.slice(0, 10);
-    $('preview-glyph').style.color = state.nicknameColor;
-    document.querySelector('.preview-orbit').style.setProperty('--preview-main', state.mainColor);
-    document.querySelector('.preview-orbit').style.setProperty('--preview-text', state.nicknameColor);
+function updatePreview() {
+  const nick = $('nickname').value.trim() || 'ТВОЙ НИК';
+  const glyph = $('preview-glyph');
+  const host = $('preview-animation');
+  const note = document.querySelector('.preview-caption small');
+
+  $('preview-name').textContent = nick;
+  glyph.textContent = nick.slice(0, 10);
+  glyph.style.color = state.nicknameColor;
+
+  document.querySelector('.preview-orbit')
+    .style.setProperty('--preview-main', state.mainColor);
+
+  document.querySelector('.preview-orbit')
+    .style.setProperty('--preview-text', state.nicknameColor);
+
+  clearTimeout(previewTimer);
+  const requestId = ++previewRequest;
+
+  if (previewAnimation) {
+    previewAnimation.destroy();
+    previewAnimation = null;
   }
+
+  host.innerHTML = '';
+  glyph.classList.remove('hidden');
+
+  if (!state.selectedTemplate) {
+    note.textContent = 'Сначала выбери шаблон';
+    return;
+  }
+
+  note.textContent = 'Загружаю анимацию…';
+
+  previewTimer = setTimeout(async () => {
+    try {
+      const result = await api('preview', {
+        templateId: state.selectedTemplate,
+        nickname: nick,
+        font: $('font').value,
+        nicknameColor: state.nicknameColor,
+        mainColor: state.mainColor
+      });
+
+      if (requestId !== previewRequest) return;
+
+      if (!window.lottie) {
+        throw new Error('Не удалось загрузить проигрыватель анимации.');
+      }
+
+      glyph.classList.add('hidden');
+
+      previewAnimation = window.lottie.loadAnimation({
+        container: host,
+        renderer: 'svg',
+        loop: true,
+        autoplay: true,
+        animationData: result.animationData,
+        rendererSettings: {
+          preserveAspectRatio: 'xMidYMid meet'
+        }
+      });
+
+      note.textContent = result.personalizationAvailable
+        ? 'Анимированный предпросмотр · изменения применены'
+        : 'Показана исходная анимация шаблона';
+
+    } catch (error) {
+      if (requestId !== previewRequest) return;
+
+      host.innerHTML = '';
+      glyph.classList.remove('hidden');
+      note.textContent = 'Не удалось загрузить анимацию: ' + error.message;
+    }
+  }, 300);
+}
   $('nickname').addEventListener('input', updatePreview);
+  $('font').addEventListener('change', updatePreview);
 
   document.querySelectorAll('.tab').forEach(button => button.addEventListener('click', () => {
     document.querySelectorAll('.tab').forEach(x => x.classList.toggle('active', x === button));
@@ -71,7 +140,9 @@ let previewRequest = 0;
         <strong>${escapeHtml(t.title)}</strong><small>Анимированный шаблон</small>
       </button>`).join('') : '<div class="muted-note">Пока нет активных шаблонов. Добавь их через админ-панель.</div>';
     $('templates').querySelectorAll('.template-card').forEach(card => card.addEventListener('click', () => {
-      state.selectedTemplate = Number(card.dataset.id); renderTemplates(templates);
+      state.selectedTemplate = Number(card.dataset.id);
+renderTemplates(templates);
+updatePreview();
     }));
   }
   function renderPackages(packs) {
@@ -104,7 +175,11 @@ let previewRequest = 0;
       }
       const data = await api('bootstrap');
       renderTemplates(data.templates || []); renderPackages(data.packs || {}); renderPack(data);
-      if (data.templates?.length) state.selectedTemplate = Number(data.templates[0].id), renderTemplates(data.templates);
+      if (data.templates?.length) {
+  state.selectedTemplate = Number(data.templates[0].id);
+  renderTemplates(data.templates);
+  updatePreview();
+}
       if (data.admin) document.querySelectorAll('.admin-only').forEach(x => x.classList.remove('hidden'));
     } catch (e) { toast(e.message); setStatus('create-status', e.message, 'error'); }
   }
