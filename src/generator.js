@@ -5,7 +5,7 @@ import { gzipSync } from 'node:zlib';
 import opentype from 'opentype.js';
 import { findKnownSTVectorText } from './vector-text.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const moduleDir = path.dirname(fileURLToPath(import.meta.url));
 const FONT_PATHS = {
   lato: path.resolve(process.cwd(), 'assets/fonts/Lato-Regular.ttf'),
   noto: path.resolve(process.cwd(), 'assets/fonts/NotoSans-Regular.ttf')
@@ -15,7 +15,7 @@ const fontCache = new Map();
 function loadFont(fontName = 'lato') {
   const key = FONT_PATHS[fontName] ? fontName : 'lato';
   if (!fontCache.has(key)) {
-    const candidates = [FONT_PATHS[key], path.join(__dirname, '../assets/fonts', key === 'noto' ? 'NotoSans-Regular.ttf' : 'Lato-Regular.ttf')];
+    const candidates = [FONT_PATHS[key], path.join(moduleDir, '../assets/fonts', key === 'noto' ? 'NotoSans-Regular.ttf' : 'Lato-Regular.ttf')];
     const fontPath = candidates.find(candidate => fs.existsSync(candidate));
     if (!fontPath) throw new Error('Файл шрифта не найден в сборке. Проверь included_files в netlify.toml.');
     const buffer = fs.readFileSync(fontPath);
